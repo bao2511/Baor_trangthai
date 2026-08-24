@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grey to day</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #090d16;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* --- 1. BẢNG MỞ ĐẦU --- */
+        #startCard {
+            position: relative;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 40px 60px;
+            border-radius: 24px;
+            text-align: center;
+            color: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(255, 255, 255, 0.05);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 100;
+        }
+
+        #startCard:hover {
+            transform: translateY(-5px) scale(1.02);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 255, 255, 0.1);
+        }
+
+        .card-title {
+            font-size: 2.8rem;
+            font-weight: 300;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 25px;
+        }
+
+        .card-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 10px 20px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+
+        /* --- 2. KHUNG CẢNH BẦU TRỜI --- */
+        #skyContainer {
+            position: absolute;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to bottom, #0f172a 0%, #1e293b 60%, #334155 100%);
+            display: none;
+            opacity: 0;
+            transition: opacity 1.2s ease, background 3s ease;
+            overflow: hidden;
+        }
+
+        #guideText {
+            position: absolute;
+            top: 8%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 1.3rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            opacity: 0;
+            transition: opacity 1.5s ease;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 18vh;
+            background: linear-gradient(to bottom, #15803d 0%, #166534 40%, #14532d 100%);
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+
+        .ground-grass {
+            position: absolute;
+            top: -10px;
+            width: 100%;
+            height: 15px;
+            background: radial-gradient(circle at 50% 100%, #22c55e 50%, transparent 50%);
+            background-size: 20px 20px;
+        }
+
+        .rain-drop {
+            position: absolute;
+            background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.4));
+            pointer-events: none;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) translateX(0); }
+            100% { transform: translateY(105vh) translateX(-30px); }
+        }
+
+        .cloud-wrapper {
+            position: absolute;
+            cursor: pointer;
+            z-index: 20;
+            transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .cloud-body {
+            position: relative;
+            background: #475569;
+            border-radius: 50px;
+            box-shadow: inset 0 -8px 15px rgba(0,0,0,0.3), 0 10px 25px rgba(0,0,0,0.2);
+            transition: background 2.5s ease, box-shadow 2.5s ease;
+        }
+
+        .cloud-body::before, .cloud-body::after {
+            content: '';
+            position: absolute;
+            background: inherit;
+            border-radius: 50%;
+        }
+
+        .cloud-body::before {
+            width: 50%;
+            height: 100%;
+            top: -40%;
+            left: 12%;
+        }
+
+        .cloud-body::after {
+            width: 40%;
+            height: 80%;
+            top: -30%;
+            right: 12%;
+        }
+
+        .cloud-wrapper:hover .cloud-body {
+            filter: brightness(1.2);
+        }
+
+        /* --- MẶT TRỜI (Lên đỉnh bầu trời) --- */
+        .sun-container {
+            position: absolute;
+            bottom: -200px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 140px;
+            opacity: 0;
+            transition: bottom 3.5s cubic-bezier(0.25, 1, 0.5, 1), opacity 2s ease;
+            z-index: 5; /* Cao hơn cầu vồng */
+        }
+
+        .sun {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #ffffff 20%, #fde047 50%, #f59e0b 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 70px #f59e0b, 0 0 140px #fbbf24, 0 0 200px rgba(251, 191, 36, 0.5);
+        }
+
+        /* --- CẦU VỒNG (Rộng tràn màn hình, mỏng nhẹ và nằm phía dưới) --- */
+        .rainbow {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140vw; /* Mở rộng sang 2 bên để không bị cộc */
+            height: 65vh;
+            border-top-left-radius: 70vw;
+            border-top-right-radius: 70vw;
+            /* Dải màu mỏng (mỗi màu chỉ chiếm 1.5%), vòng rộng bao trùm */
+            background: radial-gradient(
+                circle at 50% 100%,
+                transparent 64%,
+                rgba(126, 34, 206, 0.7) 64%, rgba(126, 34, 206, 0.7) 65.5%, /* Tím */
+                rgba(67, 56, 202, 0.7) 65.5%, rgba(67, 56, 202, 0.7) 67%,   /* Chàm */
+                rgba(2, 132, 199, 0.7) 67%, rgba(2, 132, 199, 0.7) 68.5%,   /* Lam */
+                rgba(22, 163, 74, 0.7) 68.5%, rgba(22, 163, 74, 0.7) 70%,   /* Lục */
+                rgba(234, 179, 8, 0.7) 70%, rgba(234, 179, 8, 0.7) 71.5%,   /* Vàng */
+                rgba(249, 115, 22, 0.7) 71.5%, rgba(249, 115, 22, 0.7) 73%,  /* Cam */
+                rgba(225, 29, 72, 0.7) 73%, rgba(225, 29, 72, 0.7) 74.5%,   /* Đỏ */
+                transparent 74.5%
+            );
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.3));
+            opacity: 0;
+            transition: opacity 3.5s ease;
+            z-index: 2; /* Nằm phía sau mặt trời */
+            pointer-events: none;
+        }
+
+        /* --- 3. TRẠNG THÁI TRỜI TẮT MƯA --- */
+        #skyContainer.cleared {
+            background: linear-gradient(to bottom, #38bdf8 0%, #7dd3fc 50%, #bae6fd 100%);
+        }
+
+        #skyContainer.cleared .cloud-body {
+            background: #ffffff !important;
+            box-shadow: inset 0 -6px 12px rgba(0,0,0,0.05), 0 10px 20px rgba(255, 255, 255, 0.3) !important;
+        }
+
+        /* Mặt trời vươn lên đỉnh bầu trời */
+        #skyContainer.cleared .sun-container {
+            bottom: 58vh;
+            opacity: 1;
+        }
+
+        #skyContainer.cleared .rainbow {
+            opacity: 0.85;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="startCard">
+        <div class="card-title">Grey to day</div>
+        <div class="card-btn">
+            <span>Chạm vào đây để bắt đầu</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+    </div>
+
+    <div id="skyContainer">
+        <div id="guideText">Hãy ấn vào các đám mây đen</div>
+        <div class="sun-container" id="sun">
+            <div class="sun"></div>
+        </div>
+        <div class="rainbow" id="rainbow"></div>
+        <div class="ground">
+            <div class="ground-grass"></div>
+        </div>
+    </div>
+
+    <script>
+        const startCard = document.getElementById('startCard');
+        const skyContainer = document.getElementById('skyContainer');
+        const guideText = document.getElementById('guideText');
+        
+        let remainingClouds = 10;
+        let rainInterval;
+
+        let audioCtx;
+        let rainNode, rainGain;
+        let birdInterval;
+
+        function initAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function playRainSound() {
+            if (!audioCtx) initAudio();
+            
+            const bufferSize = audioCtx.sampleRate * 2;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+
+            for (let i = 0; i < bufferSize; i++) {
+                let white = Math.random() * 2 - 1;
+                b0 = 0.99886 * b0 + white * 0.0555179;
+                b1 = 0.99332 * b1 + white * 0.0750759;
+                b2 = 0.96900 * b2 + white * 0.1538520;
+                b3 = 0.86650 * b3 + white * 0.3104856;
+                b4 = 0.55000 * b4 + white * 0.5329522;
+                b5 = -0.7616 * b5 - white * 0.0168980;
+                data[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+                data[i] *= 0.11;
+                b6 = white * 0.115926;
+            }
+
+            rainNode = audioCtx.createBufferSource();
+            rainNode.buffer = buffer;
+            rainNode.loop = true;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 1000;
+
+            rainGain = audioCtx.createGain();
+            rainGain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+            rainGain.gain.exponentialRampToValueAtTime(0.2, audioCtx.currentTime + 2);
+
+            rainNode.connect(filter);
+            filter.connect(rainGain);
+            rainGain.connect(audioCtx.destination);
+
+            rainNode.start();
+        }
+
+        function stopRainSound() {
+            if (rainGain) {
+                rainGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2);
+                setTimeout(() => {
+                    if (rainNode) rainNode.stop();
+                }, 2000);
+            }
+        }
+
+        function playBirdChirp() {
+            if (!audioCtx) return;
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            const startFreq = 2000 + Math.random() * 1000;
+            const endFreq = startFreq + (Math.random() * 1500 - 500);
+            const duration = 0.15 + Math.random() * 0.15;
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(startFreq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.08, audioCtx.currentTime + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function startBirdsSound() {
+            birdInterval = setInterval(() => {
+                if (Math.random() > 0.3) {
+                    playBirdChirp();
+                    setTimeout(playBirdChirp, 120 + Math.random() * 80);
+                }
+            }, 1800);
+        }
+
+        startCard.addEventListener('click', () => {
+            startCard.style.opacity = '0';
+            startCard.style.transform = 'translateY(-20px) scale(0.95)';
+            
+            setTimeout(() => {
+                startCard.style.display = 'none';
+                skyContainer.style.display = 'block';
+                
+                setTimeout(() => {
+                    skyContainer.style.opacity = '1';
+                    showGuideText();
+                    initRain();
+                    initClouds();
+                    playRainSound();
+                }, 50);
+            }, 500);
+        });
+
+        function showGuideText() {
+            setTimeout(() => {
+                guideText.style.opacity = '1';
+                setTimeout(() => {
+                    guideText.style.opacity = '0';
+                }, 3200);
+            }, 600);
+        }
+
+        function initRain() {
+            rainInterval = setInterval(() => {
+                const drop = document.createElement('div');
+                drop.classList.add('rain-drop');
+                
+                const speed = Math.random() * 0.4 + 0.4;
+                const width = Math.random() * 1.5 + 1;
+                const height = Math.random() * 20 + 20;
+
+                drop.style.left = Math.random() * 120 + 'vw';
+                drop.style.width = width + 'px';
+                drop.style.height = height + 'px';
+                drop.style.animationDuration = speed + 's';
+                drop.style.opacity = Math.random() * 0.5 + 0.2;
+
+                skyContainer.appendChild(drop);
+
+                setTimeout(() => drop.remove(), speed * 1000);
+            }, 25);
+        }
+
+        function initClouds() {
+            const positions = [
+                { top: 12, left: 8, scale: 1.1, depth: 1 },
+                { top: 16, left: 38, scale: 0.85, depth: 2 },
+                { top: 10, left: 68, scale: 1.2, depth: 1 },
+                { top: 26, left: 18, scale: 0.9, depth: 2 },
+                { top: 24, left: 52, scale: 1.0, depth: 1 },
+                { top: 28, left: 78, scale: 0.8, depth: 3 },
+                { top: 38, left: 5, scale: 0.95, depth: 2 },
+                { top: 40, left: 32, scale: 1.15, depth: 1 },
+                { top: 38, left: 62, scale: 0.85, depth: 3 },
+                { top: 18, left: 82, scale: 1.05, depth: 1 }
+            ];
+
+            positions.forEach((pos, index) => {
+                createCloud(pos, index);
+            });
+        }
+
+        function createCloud(pos, index) {
+            const cloudWrapper = document.createElement('div');
+            cloudWrapper.classList.add('cloud-wrapper');
+
+            const cloudBody = document.createElement('div');
+            cloudBody.classList.add('cloud-body');
+
+            const baseWidth = 140 * pos.scale;
+            const baseHeight = 55 * pos.scale;
+            cloudBody.style.width = baseWidth + 'px';
+            cloudBody.style.height = baseHeight + 'px';
+
+            cloudWrapper.appendChild(cloudBody);
+
+            cloudWrapper.style.top = pos.top + 'vh';
+            cloudWrapper.style.left = pos.left + 'vw';
+
+            const floatDistance = (4 - pos.depth) * 12;
+            const floatDuration = Math.random() * 2 + 3.5;
+
+            cloudWrapper.animate([
+                { transform: 'translateX(0px) translateY(0px)' },
+                { transform: `translateX(${floatDistance}px) translateY(-8px)` },
+                { transform: 'translateX(0px) translateY(0px)' }
+            ], {
+                duration: floatDuration * 1000,
+                iterations: Infinity,
+                easing: 'ease-in-out'
+            });
+
+            cloudWrapper.addEventListener('click', function onClick() {
+                if (skyContainer.classList.contains('cleared')) return;
+
+                cloudWrapper.removeEventListener('click', onClick);
+                
+                cloudWrapper.style.opacity = '0';
+                cloudWrapper.style.transform = 'scale(1.4)';
+                cloudWrapper.style.filter = 'blur(10px)';
+                cloudWrapper.style.pointerEvents = 'none';
+
+                remainingClouds--;
+
+                if (remainingClouds === 0) {
+                    setTimeout(triggerClearSky, 600);
+                }
+            });
+
+            skyContainer.appendChild(cloudWrapper);
+        }
+
+        function triggerClearSky() {
+            clearInterval(rainInterval);
+            document.querySelectorAll('.rain-drop').forEach(drop => {
+                drop.style.transition = 'opacity 1s';
+                drop.style.opacity = '0';
+                setTimeout(() => drop.remove(), 1000);
+            });
+
+            stopRainSound();
+            setTimeout(startBirdsSound, 1500);
+
+            skyContainer.classList.add('cleared');
+
+            const clouds = document.querySelectorAll('.cloud-wrapper');
+            clouds.forEach((cloud, idx) => {
+                setTimeout(() => {
+                    cloud.style.filter = 'none';
+                    cloud.style.opacity = '0.9';
+                    cloud.style.transform = 'scale(0.9)';
+                    cloud.style.cursor = 'default';
+                }, idx * 120 + 600);
+            });
+        }
+    </script>
+</body>
+</html>
